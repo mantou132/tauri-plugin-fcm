@@ -43,6 +43,7 @@ test("esm build exports canonical permission helpers", async () => {
   assert.equal(typeof mod.requestPermission, "undefined");
   assert.equal(typeof mod.createChannel, "function");
   assert.equal(typeof mod.sendNotification, "function");
+  assert.equal(typeof mod.setForegroundFilter, "function");
 });
 
 test("cjs build exports the same public API", () => {
@@ -53,4 +54,5 @@ test("cjs build exports the same public API", () => {
   assert.equal(typeof mod.requestPermission, "undefined");
   assert.equal(typeof mod.createChannel, "function");
   assert.equal(typeof mod.sendNotification, "function");
+  assert.equal(typeof mod.setForegroundFilter, "function");
 });

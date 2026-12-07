@@ -9,6 +9,7 @@ permissions = [
     "allow-create-channel",
     "allow-send-notification",
     "allow-take-opened-notification",
+    "allow-set-foreground-filter",
     "allow-register-listener",
     "allow-remove-listener",
 ]

@@ -5,6 +5,7 @@ use tauri::{
 
 use crate::models::{
     CreateChannelArgs, FcmToken, OpenedNotification, PermissionStatus, SendNotificationArgs,
+    SetForegroundFilterArgs,
 };
 
 #[cfg(target_os = "android")]
@@ -57,6 +58,15 @@ impl<R: Runtime> Fcm<R> {
     pub fn take_opened_notification(&self) -> crate::Result<OpenedNotification> {
         self.0
             .run_mobile_plugin("takeOpenedNotification", ())
+            .map_err(Into::into)
+    }
+
+    pub fn set_foreground_filter(
+        &self,
+        filter: Option<std::collections::HashMap<String, String>>,
+    ) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin("setForegroundFilter", SetForegroundFilterArgs { filter })
             .map_err(Into::into)
     }
 }

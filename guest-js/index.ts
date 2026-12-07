@@ -185,3 +185,17 @@ export async function sendNotification(
 ): Promise<void> {
   await invoke("plugin:fcm|send_notification", { args: options });
 }
+
+/**
+ * Sets a foreground notification filter. When a notification arrives while the
+ * app is in the foreground and its `data` matches every key-value pair in
+ * `filter`, the notification is suppressed; otherwise it is presented. Pass
+ * `null` (or an empty object) to show all foreground notifications.
+ * @param filter - Key-value pairs to suppress, or `null` to clear the filter
+ * @returns Promise that resolves when the filter is updated
+ */
+export async function setForegroundFilter(
+  filter: Record<string, string> | null,
+): Promise<void> {
+  await invoke("plugin:fcm|set_foreground_filter", { args: { filter } });
+}

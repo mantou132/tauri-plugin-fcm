@@ -43,3 +43,12 @@ pub struct SendNotificationArgs {
     pub id: Option<i32>,
     pub channel_id: Option<String>,
 }
+
+/// Filter for suppressing foreground notification presentation.
+/// When `filter` is present and non-empty, a foreground notification whose `data`
+/// contains every key-value pair in `filter` is suppressed; otherwise it is shown.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetForegroundFilterArgs {
+    pub filter: Option<std::collections::HashMap<String, String>>,
+}

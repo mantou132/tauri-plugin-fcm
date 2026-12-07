@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "create_channel",
     "send_notification",
     "take_opened_notification",
+    "set_foreground_filter",
     "register_listener",
     "remove_listener",
 ];

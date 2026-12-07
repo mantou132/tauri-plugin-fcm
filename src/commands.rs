@@ -3,6 +3,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::mobile as platform;
 use crate::models::{
     CreateChannelArgs, FcmToken, OpenedNotification, PermissionStatus, SendNotificationArgs,
+    SetForegroundFilterArgs,
 };
 
 #[tauri::command]
@@ -57,4 +58,14 @@ pub async fn take_opened_notification<R: Runtime>(
     app.state::<platform::Fcm<R>>()
         .inner()
         .take_opened_notification()
+}
+
+#[tauri::command]
+pub async fn set_foreground_filter<R: Runtime>(
+    app: AppHandle<R>,
+    args: SetForegroundFilterArgs,
+) -> crate::Result<()> {
+    app.state::<platform::Fcm<R>>()
+        .inner()
+        .set_foreground_filter(args.filter)
 }

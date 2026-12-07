@@ -38,6 +38,11 @@ data class SendNotificationArgs(
     val channelId: String? = null
 )
 
+@InvokeArg
+data class SetForegroundFilterArgs(
+    val filter: Map<String, String>? = null
+)
+
 @TauriPlugin(
     permissions = [
         Permission(
@@ -52,6 +57,14 @@ class FcmPlugin(private val activity: Activity) : Plugin(activity) {
         var instance: FcmPlugin? = null
         private const val PREFS_NAME = "fcm_plugin"
         private const val KEY_PERMISSION_REQUESTED = "permission_requested"
+
+        @Volatile
+        var foregroundFilter: Map<String, String>? = null
+
+        fun shouldSuppressForeground(data: Map<String, String>): Boolean {
+            val filter = foregroundFilter ?: return false
+            return filter.isNotEmpty() && filter.all { (key, value) -> data[key] == value }
+        }
     }
 
     private val notificationIdCounter = AtomicInteger(0)
@@ -97,6 +110,13 @@ class FcmPlugin(private val activity: Activity) : Plugin(activity) {
         ret.put("data", openedNotification)
         openedNotification = null
         invoke.resolve(ret)
+    }
+
+    @Command
+    fun setForegroundFilter(invoke: Invoke) {
+        val args = invoke.parseArgs(SetForegroundFilterArgs::class.java)
+        foregroundFilter = args.filter?.takeIf { it.isNotEmpty() }
+        invoke.resolve()
     }
 
     private fun permissionStatus(value: String): JSObject {

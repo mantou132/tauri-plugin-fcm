@@ -38,6 +38,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             commands::create_channel,
             commands::send_notification,
             commands::take_opened_notification,
+            commands::set_foreground_filter,
         ])
         .setup(|app, api| {
             let plugin = platform::init(app, api)?;

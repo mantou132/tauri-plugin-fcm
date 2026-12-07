@@ -27,6 +27,10 @@ struct OpenedNotification: Encodable {
   let data: [String: String]?
 }
 
+struct SetForegroundFilterArgs: Decodable {
+  let filter: [String: String]?
+}
+
 class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
 
   private let tokenBuffer = TokenBuffer()
@@ -34,6 +38,9 @@ class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
   private weak var previousNotificationDelegate: UNUserNotificationCenterDelegate?
   /// Data of the last tapped notification, kept until JS takes it.
   private var openedNotification: [String: String]?
+  private let filterLock = NSLock()
+  /// Key-value pairs that suppress foreground presentation when all match a notification's `data`.
+  private var foregroundFilter: [String: String]?
 
   // MARK: - Lifecycle
 
@@ -167,6 +174,14 @@ class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
     }
   }
 
+  @objc public func setForegroundFilter(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(SetForegroundFilterArgs.self)
+    filterLock.lock()
+    foregroundFilter = args.filter.flatMap { $0.isEmpty ? nil : $0 }
+    filterLock.unlock()
+    invoke.resolve()
+  }
+
   @objc public func createChannel(_ invoke: Invoke) throws {
     let _ = try invoke.parseArgs(CreateChannelArgs.self)
     invoke.resolve()
@@ -194,6 +209,26 @@ class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
 
   // MARK: - UNUserNotificationCenterDelegate
 
+  private func extractData(from userInfo: [AnyHashable: Any]) -> [String: String] {
+    // The FCM `data` fields sit beside `aps` and Firebase's own keys in `userInfo`.
+    var data = [String: String]()
+    for (key, value) in userInfo {
+      guard let key = key as? String, let value = value as? String,
+            key != "aps", !key.hasPrefix("gcm."), !key.hasPrefix("google.") else { continue }
+      data[key] = value
+    }
+    return data
+  }
+
+  private func shouldSuppressForeground(userInfo: [AnyHashable: Any]) -> Bool {
+    filterLock.lock()
+    let filter = foregroundFilter
+    filterLock.unlock()
+    guard let filter = filter, !filter.isEmpty else { return false }
+    let data = extractData(from: userInfo)
+    return filter.allSatisfy { data[$0.key] == $0.value }
+  }
+
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
@@ -202,8 +237,12 @@ class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
     if let previous = previousNotificationDelegate,
        previous.responds(to: #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:willPresent:withCompletionHandler:))) {
       previous.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler)
-    } else {
+      return
+    }
+    if shouldSuppressForeground(userInfo: notification.request.content.userInfo) {
       completionHandler([])
+    } else {
+      completionHandler([.banner, .sound, .list])
     }
   }
 
@@ -213,14 +252,7 @@ class FcmPlugin: Plugin, MessagingDelegate, UNUserNotificationCenterDelegate {
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
     if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-      // The FCM `data` fields sit beside `aps` and Firebase's own keys in `userInfo`.
-      var data = [String: String]()
-      for (key, value) in response.notification.request.content.userInfo {
-        guard let key = key as? String, let value = value as? String,
-              key != "aps", !key.hasPrefix("gcm."), !key.hasPrefix("google.") else { continue }
-        data[key] = value
-      }
-      openedNotification = data
+      openedNotification = extractData(from: response.notification.request.content.userInfo)
       trigger("notification-opened", data: [:])
       // For native code of the host app, e.g. to bring back the page that listens for the event.
       NotificationCenter.default.post(name: Notification.Name("FcmNotificationOpened"), object: nil)

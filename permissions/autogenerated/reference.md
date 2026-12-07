@@ -12,6 +12,7 @@ Default permissions for the FCM plugin
 - `allow-create-channel`
 - `allow-send-notification`
 - `allow-take-opened-notification`
+- `allow-set-foreground-filter`
 - `allow-register-listener`
 - `allow-remove-listener`
 
@@ -254,6 +255,32 @@ Enables the send_notification command without any pre-configured scope.
 <td>
 
 Denies the send_notification command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`fcm:allow-set-foreground-filter`
+
+</td>
+<td>
+
+Enables the set_foreground_filter command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`fcm:deny-set-foreground-filter`
+
+</td>
+<td>
+
+Denies the set_foreground_filter command without any pre-configured scope.
 
 </td>
 </tr>
